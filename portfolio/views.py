@@ -1,5 +1,6 @@
 from django.shortcuts import render
-
+from .forms import ContactForm
+from django.core.mail import send_mail
 
 def home_view(request):
     return render(request, 'portfolio/base.html')
@@ -11,3 +12,41 @@ def experience_view(request):
     return render(request, 'portfolio/experience.html')
     
 # Create your views here.
+
+def contact_view(request):
+    if request.method == 'POST':
+        form = ContactForm(request.POST)
+
+        #collect all data from the contact fields
+        if form.is_valid():
+            name = form.cleaned_data['name']
+            email = form.cleaned_data['email']
+            message = form.cleaned_data['message']
+            #Build the full email =
+            
+            message_body =(
+                f'Name: {name}\n'
+                f'You have a new email from your portfolio \n'
+                f'Email: {email}\n'
+                f'Message: {message}\n'
+            )
+
+            try:
+                send_mail(
+                    "Email from portfolio",
+                    message_body,
+                    email, 
+                    ['ardedman@gmail.com'],
+                    fail_silently=False
+                )
+                #after sending the email
+                form = ContactForm()
+                return render(request,'portfolio/contact.html',{'form':form})
+            except Exception as e:
+                print(f'Error sending email: {e}')
+                return render(request, 'portfolio/contact.html',{'form':form})
+        else: 
+            print("invalid data")
+    else:
+        form = ContactForm()
+        return render(request, 'portfolio/contact.html', {'form': form})
